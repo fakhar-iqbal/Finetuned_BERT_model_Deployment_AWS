@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>arXiv Research Paper Classifier</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .container {
+            max-width: 900px;
+            width: 100%;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+
+        .content {
+            padding: 40px;
+        }
+
+        .input-section {
+            margin-bottom: 30px;
+        }
+
+        label {
+            display: block;
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 10px;
+        }
+
+        textarea {
+            width: 100%;
+            min-height: 200px;
+            padding: 15px;
+            font-size: 1rem;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            resize: vertical;
+            font-family: inherit;
+            transition: border-color 0.3s;
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        button {
+            flex: 1;
+            padding: 15px 30px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .classify-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .classify-btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .classify-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .clear-btn {
+            background: #f0f0f0;
+            color: #333;
+        }
+
+        .clear-btn:hover {
+            background: #e0e0e0;
+        }
+
+        .example-btn {
+            background: #4CAF50;
+            color: white;
+        }
+
+        .example-btn:hover {
+            background: #45a049;
+        }
+
+        .loader {
+            display: none;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .loader.active {
+            display: block;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .results {
+            display: none;
+            margin-top: 30px;
+        }
+
+        .results.active {
+            display: block;
+        }
+
+        .prediction-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 25px;
+            border-radius: 15px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .prediction-card h2 {
+            font-size: 1.3rem;
+            margin-bottom: 10px;
+            opacity: 0.9;
+        }
+
+        .category {
+            font-size: 2.5rem;
+            font-weight: bold;
+            margin: 10px 0;
+        }
+
+        .confidence {
+            font-size: 1.5rem;
+            opacity: 0.95;
+        }
+
+        .category-label {
+            display: inline-block;
+            background: rgba(255, 255, 255, 0.2);
+            padding: 5px 15px;
+            border-radius: 20px;
+            margin-top: 10px;
+            font-size: 0.9rem;
+        }
+
+        .probabilities {
+            background: #f8f9fa;
+            padding: 25px;
+            border-radius: 15px;
+        }
+
+        .probabilities h3 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 1.3rem;
+        }
+
+        .prob-bar {
+            margin-bottom: 15px;
+        }
+
+        .prob-label {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 5px;
+            font-size: 0.95rem;
+            color: #555;
+        }
+
+        .prob-name {
+            font-weight: 600;
+        }
+
+        .prob-value {
+            color: #667eea;
+            font-weight: 600;
+        }
+
+        .bar-container {
+            background: #e0e0e0;
+            height: 8px;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        .bar-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            border-radius: 10px;
+            transition: width 0.5s ease-out;
+        }
+
+        .error {
+            display: none;
+            background: #ff4444;
+            color: white;
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: 20px;
+        }
+
+        .error.active {
+            display: block;
+        }
+
+        .category-descriptions {
+            margin-top: 20px;
+            padding: 20px;
+            background: #f0f4ff;
+            border-radius: 10px;
+            font-size: 0.9rem;
+            color: #555;
+        }
+
+        .category-descriptions h4 {
+            color: #667eea;
+            margin-bottom: 10px;
+        }
+
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 2rem;
+            }
+
+            .content {
+                padding: 20px;
+            }
+
+            .button-group {
+                flex-direction: column;
+            }
+
+            .category {
+                font-size: 2rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🔬 arXiv Paper Classifier</h1>
+            <p>Powered by Fine-tuned BERT Model</p>
+        </div>
+
+        <div class="content">
+            <div class="input-section">
+                <label for="abstract">Enter Research Paper Abstract:</label>
+                <textarea 
+                    id="abstract" 
+                    placeholder="Paste your research paper abstract here...
+
+Example: We study the quantum entanglement of photon pairs generated through spontaneous parametric down-conversion. Our experimental results show strong violation of Bell inequalities, confirming quantum non-locality."
+                ></textarea>
+
+                <div class="button-group">
+                    <button class="classify-btn" onclick="classifyAbstract()">
+                        🚀 Classify Paper
+                    </button>
+                    <button class="example-btn" onclick="loadExample()">
+                        📄 Load Example
+                    </button>
+                    <button class="clear-btn" onclick="clearAll()">
+                        🗑️ Clear
+                    </button>
+                </div>
+            </div>
+
+            <div class="loader" id="loader">
+                <div class="spinner"></div>
+                <p style="margin-top: 10px; color: #667eea;">Analyzing your abstract...</p>
+            </div>
+
+            <div class="error" id="error"></div>
+
+            <div class="results" id="results">
+                <div class="prediction-card">
+                    <h2>Predicted Category</h2>
+                    <div class="category" id="predicted-category">cs.AI</div>
+                    <div class="confidence" id="confidence">95.5%</div>
+                    <div class="category-label" id="category-label">Computer Science - Artificial Intelligence</div>
+                </div>
+
+                <div class="probabilities">
+                    <h3>All Category Probabilities</h3>
+                    <div id="probability-bars"></div>
+                </div>
+
+                <div class="category-descriptions">
+                    <h4>Category Key:</h4>
+                    <p><strong>cs.AI</strong> - Artificial Intelligence | <strong>cs.CV</strong> - Computer Vision | <strong>cs.IT</strong> - Information Theory</p>
+                    <p><strong>cs.DS</strong> - Data Structures | <strong>cs.NE</strong> - Neural Networks | <strong>cs.PL</strong> - Programming Languages</p>
+                    <p><strong>cs.SY</strong> - Systems & Control | <strong>cs.CE</strong> - Computational Engineering | <strong>math.ST</strong> - Statistics</p>
+                    <p><strong>math.AC</strong> - Commutative Algebra | <strong>math.GR</strong> - Group Theory</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = 'https://afr31tt4z9.execute-api.us-east-1.amazonaws.com/prod/predict';
+
+        const categoryNames = {
+            'cs.AI': 'Computer Science - Artificial Intelligence',
+            'cs.CV': 'Computer Science - Computer Vision',
+            'cs.IT': 'Computer Science - Information Theory',
+            'cs.DS': 'Computer Science - Data Structures',
+            'cs.NE': 'Computer Science - Neural Networks',
+            'cs.PL': 'Computer Science - Programming Languages',
+            'cs.SY': 'Computer Science - Systems & Control',
+            'cs.CE': 'Computer Science - Computational Engineering',
+            'math.ST': 'Mathematics - Statistics',
+            'math.AC': 'Mathematics - Commutative Algebra',
+            'math.GR': 'Mathematics - Group Theory'
+        };
+
+        const examples = [
+            "We study the quantum entanglement of photon pairs generated through spontaneous parametric down-conversion. Our experimental results show strong violation of Bell inequalities, confirming quantum non-locality.",
+            "This paper presents a novel deep learning architecture for image classification tasks. We introduce attention mechanisms that improve feature extraction and achieve state-of-the-art results on ImageNet dataset.",
+            "We propose a new compression algorithm based on information theory principles. Our method achieves optimal rate-distortion tradeoffs while maintaining computational efficiency suitable for real-time applications.",
+            "In this work, we develop efficient algorithms for graph traversal and shortest path computation. Our data structure provides O(log n) query time with O(n) space complexity."
+        ];
+
+        function loadExample() {
+            const randomExample = examples[Math.floor(Math.random() * examples.length)];
+            document.getElementById('abstract').value = randomExample;
+        }
+
+        function clearAll() {
+            document.getElementById('abstract').value = '';
+            document.getElementById('results').classList.remove('active');
+            document.getElementById('error').classList.remove('active');
+        }
+
+        async function classifyAbstract() {
+            const abstract = document.getElementById('abstract').value.trim();
+            
+            if (!abstract) {
+                showError('Please enter an abstract to classify.');
+                return;
+            }
+
+            // Show loader
+            document.getElementById('loader').classList.add('active');
+            document.getElementById('results').classList.remove('active');
+            document.getElementById('error').classList.remove('active');
+            document.querySelector('.classify-btn').disabled = true;
+
+            try {
+                const response = await fetch(API_URL, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ text: abstract })
+                });
+
+                const data = await response.json();
+
+                if (data.statusCode && data.statusCode !== 200) {
+                    throw new Error(data.body ? JSON.parse(data.body).error : 'Classification failed');
+                }
+
+                // Parse response if it's wrapped
+                let result;
+                if (data.body) {
+                    result = typeof data.body === 'string' ? JSON.parse(data.body) : data.body;
+                } else {
+                    result = data;
+                }
+
+                displayResults(result);
+
+            } catch (error) {
+                showError(`Error: ${error.message}. Please try again.`);
+            } finally {
+                document.getElementById('loader').classList.remove('active');
+                document.querySelector('.classify-btn').disabled = false;
+            }
+        }
+
+        function displayResults(result) {
+            // Update predicted category
+            document.getElementById('predicted-category').textContent = result.predicted_category;
+            document.getElementById('confidence').textContent = 
+                `${(result.confidence * 100).toFixed(1)}% confidence`;
+            document.getElementById('category-label').textContent = 
+                categoryNames[result.predicted_category] || result.predicted_category;
+
+            // Sort probabilities by value
+            const sortedProbs = Object.entries(result.all_probabilities)
+                .sort((a, b) => b[1] - a[1]);
+
+            // Create probability bars
+            const barsContainer = document.getElementById('probability-bars');
+            barsContainer.innerHTML = '';
+
+            sortedProbs.forEach(([category, probability]) => {
+                const barHtml = `
+                    <div class="prob-bar">
+                        <div class="prob-label">
+                            <span class="prob-name">${category}</span>
+                            <span class="prob-value">${(probability * 100).toFixed(1)}%</span>
+                        </div>
+                        <div class="bar-container">
+                            <div class="bar-fill" style="width: ${probability * 100}%"></div>
+                        </div>
+                    </div>
+                `;
+                barsContainer.innerHTML += barHtml;
+            });
+
+            // Show results
+            document.getElementById('results').classList.add('active');
+        }
+
+        function showError(message) {
+            const errorDiv = document.getElementById('error');
+            errorDiv.textContent = message;
+            errorDiv.classList.add('active');
+        }
+
+        // Allow Enter key to submit (with Shift+Enter for new line)
+        document.getElementById('abstract').addEventListener('keydown', function(e) {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                classifyAbstract();
+            }
+        });
+    </script>
+</body>
+</html>

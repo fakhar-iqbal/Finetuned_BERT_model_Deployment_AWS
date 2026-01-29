@@ -1,0 +1,19 @@
+# Fixed requirements.txt for AWS Lambda deployment
+# Note: PyTorch is installed separately in Dockerfile using CPU-only wheels
+
+# NumPy - use older version with pre-built wheels
+numpy==1.24.3
+
+# Transformers
+transformers==4.35.0
+
+# Required dependencies
+huggingface-hub>=0.16.4,<1.0
+packaging>=20.0
+pyyaml>=5.1
+regex!=2019.12.17
+requests
+tqdm>=4.27
+tokenizers>=0.14,<0.15
+safetensors>=0.3.1
+filelock
